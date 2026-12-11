@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Brief 存檔 — 2026-12-07</title>
+<style>
+  :root { --bg: #0b0f14; --fg: #c8d3df; --accent: #4fd1c5; --dim: #5a6b7a; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1rem;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", monospace;
+    line-height: 1.6;
+  }
+  main { max-width: 1100px; margin: 0 auto; }
+  header { border-bottom: 1px solid var(--dim); padding-bottom: 1rem; margin-bottom: 2rem; }
+  .tagline { color: var(--accent); }
+  a { color: var(--accent); }
+  h1, h2, h3 { color: var(--fg); }
+  code, pre { background: #11161d; color: var(--accent); }
+  /* 報告表格：只讓「標題」(第一欄)與「備註」(最後一欄)兩個長文字欄限寬換行；
+     表頭與數字/類別/子版等短欄維持自然寬度、不逐字硬斷。整體放不下時橫向捲動不破版。 */
+  article { overflow-x: auto; }
+  article table { border-collapse: collapse; margin: 1rem 0; }
+  article th, article td {
+    border: 1px solid var(--dim); padding: 0.4rem 0.6rem;
+    text-align: left; vertical-align: top;
+  }
+  article th { color: var(--accent); white-space: nowrap; }
+  article td:first-child { max-width: 30ch; overflow-wrap: break-word; }
+  article td:last-child { max-width: 24ch; overflow-wrap: break-word; }
+  .meta { color: var(--dim); }
+  /* 今日重點：頂部導讀段落，左側 accent 邊條凸顯。 */
+  section.tldr { margin: 0 0 2rem; padding: 0.2rem 0 0.2rem 1rem;
+    border-left: 3px solid var(--accent); }
+  section.tldr .meta { color: var(--accent); letter-spacing: 0.05em; margin: 0 0 0.3rem; }
+  section.tldr p { margin: 0; }
+  nav.archive { margin-top: 2rem; border-top: 1px solid var(--dim); padding-top: 1rem; }
+  nav.archive ul { list-style: none; padding: 0; }
+  nav.archive li { margin: 0.25rem 0; }
+  /* 全部存檔頁：按月分組。 */
+  section.month-group { margin-bottom: 1.5rem; }
+  section.month-group h2 { color: var(--accent); font-size: 1.05rem;
+    border-bottom: 1px solid var(--dim); padding-bottom: 0.3rem; }
+  section.month-group ul { list-style: none; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; }
+  section.month-group li { margin: 0.15rem 0; }
+  /* Hero 排：定位句 + 右上「關於本專案」按鈕。專案描述不直接顯示，收進 overlay。 */
+  .hero-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    justify-content: space-between; }
+  .about-btn { cursor: pointer; color: var(--accent); border: 1px solid var(--dim);
+    padding: 0.15rem 0.7rem; border-radius: 3px; user-select: none; white-space: nowrap; }
+  .about-btn:hover { border-color: var(--accent); }
+  /* 純 CSS overlay（無 JS）：隱藏 checkbox，label 當開關，:checked 顯示彈窗；背景 label 可關。 */
+  .about-checkbox { position: absolute; left: -9999px; }
+  .about-overlay { display: none; position: fixed; inset: 0; z-index: 100; }
+  .about-checkbox:checked ~ .about-overlay { display: block; }
+  .about-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.75); }
+  .about-panel { position: relative; max-width: 720px; margin: 6vh auto; max-height: 84vh;
+    overflow-y: auto; background: var(--bg); border: 1px solid var(--dim);
+    border-radius: 4px; padding: 1.5rem 2rem; }
+  .about-close { position: absolute; top: 0.5rem; right: 0.9rem; cursor: pointer;
+    color: var(--dim); font-size: 1.2rem; line-height: 1; text-decoration: none; }
+  .about-close:hover { color: var(--accent); }
+  /* system status block: hand-written CSS, terminal aesthetic; trend is inline SVG (no chart lib). */
+  section.status { margin-bottom: 2rem; border-bottom: 1px solid var(--dim); padding-bottom: 1rem; }
+  section.status h2 { color: var(--accent); font-size: 1rem; letter-spacing: 0.05em; }
+  .status-grid { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-end; }
+  .status-streak { display: flex; flex-direction: column; }
+  .status-num { color: var(--accent); font-size: 2.4rem; line-height: 1; }
+  .status-label { color: var(--dim); font-size: 0.8rem; }
+  .status-trend { display: flex; flex-direction: column; flex: 1 1 240px; min-width: 200px; }
+  svg.spark { color: var(--accent); width: 100%; height: 40px; margin-top: 0.3rem; }
+  .status-rates { list-style: none; padding: 0; margin: 1rem 0 0;
+    display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+  .status-rates li { display: flex; gap: 0.5rem; align-items: baseline; }
+  .status-src { color: var(--fg); }
+  .status-pct { color: var(--accent); }
+  .status-frac { color: var(--dim); font-size: 0.8rem; }
+  /* top nav：首頁 ⇄ 運行紀錄 的切換連結（終端風、無框架）。 */
+  nav.top { display: flex; gap: 1.2rem; margin: 0.3rem 0 0; font-size: 0.85rem; }
+  nav.top a { color: var(--dim); text-decoration: none; }
+  nav.top a:hover, nav.top a.on { color: var(--accent); }
+  /* 運行紀錄頁：一列一次 run（CI 執行史）。狀態矩陣為手刻小格，無圖表庫。 */
+  .runs-wrap { overflow-x: auto; }
+  table.runs { border-collapse: collapse; width: 100%; font-size: 0.85rem; margin-top: 1rem; }
+  table.runs th {
+    color: var(--dim); text-align: left; font-weight: normal; text-transform: uppercase;
+    letter-spacing: 0.06em; font-size: 0.72rem; padding: 0.3rem 0.6rem 0.5rem;
+    border-bottom: 1px solid var(--dim); white-space: nowrap;
+  }
+  table.runs td { padding: 0.45rem 0.6rem; border-bottom: 1px solid #1b232d; white-space: nowrap; }
+  table.runs tr:hover td { background: #11161d; }
+  table.runs .n { text-align: right; font-variant-numeric: tabular-nums; }
+  table.runs a.day { color: var(--fg); text-decoration: none; }
+  table.runs a.day:hover { color: var(--accent); text-decoration: underline; }
+  .rpill { font-size: 0.72rem; padding: 0.05rem 0.5rem; border-radius: 10px; border: 1px solid; }
+  .rpill.success { color: #56c271; border-color: #2c5c3a; }
+  .rpill.partial { color: #e0a52e; border-color: #6b551f; }
+  .rpill.failed { color: #e0603a; border-color: #6b3524; }
+  .rpill.unknown { color: var(--dim); border-color: var(--dim); }
+  /* absent = 該日 pipeline 整天沒跑（四份歷史皆無記錄），與 unknown 區分：
+     unknown 是「跑了但推導不出狀態」，absent 是「根本沒跑」。 */
+  .rpill.absent { color: #7a6bd6; border-color: #453c78; }
+  .rcells { display: inline-flex; gap: 3px; }
+  .rcell {
+    width: 16px; height: 16px; border-radius: 3px; display: inline-block; line-height: 16px;
+    text-align: center; font-size: 0.6rem; color: #0b0f14;
+  }
+  .rcell.ok { background: #56c271; }
+  .rcell.fail { background: #e0603a; }
+  .rcell.warn { background: #e0a52e; }
+  .rcell.na { background: #1b232d; color: var(--dim); }
+  .runs-legend { color: var(--dim); font-size: 0.72rem; margin-top: 1rem;
+    display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+  .runs-legend .sw { width: 11px; height: 11px; border-radius: 2px; display: inline-block;
+    vertical-align: middle; margin-right: 0.3rem; }
+  .runs-empty { color: var(--dim); margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="tagline">本地 LLM 多代理自主系統</p>
+  <p class="meta">存檔日期：2026-12-07</p>
+  <p class="meta"><a href="../index.html">← 回首頁</a>　·　<a href="index.html">全部存檔</a></p>
+</header>
+<article>
+<h1>趨勢話題：2026-12-07</h1>
+<hr>
+<h2>Hatena Bookmark IT（日本市場）</h2>
+<h3>注目話題</h3>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>書籤數</th>
+<th>興趣度</th>
+<th>類別</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://qiita.com/TooMe/items/d7a8c1821456a5db8464" rel="noopener noreferrer">為什麼 Passkey 被認為是安全的？你能用你自己的話解釋嗎？ - Qiita</a></td>
+<td>204</td>
+<td>***</td>
+<td>Web 資安 / 滲透測試</td>
+<td>解釋 Passkey 安全性的原因</td>
+</tr>
+<tr>
+<td><a href="https://note.com/kiyo_shin/n/n65182286adea" rel="noopener noreferrer">自行從論文重現富士通新技術「PHOTON」，LLM 速度提升 6.4 倍！！！｜Kiyoyuki Shingu</a></td>
+<td>155</td>
+<td>***</td>
+<td>重要 AI 模型 / 研究發布</td>
+<td>重現富士通 PHOTON 技術</td>
+</tr>
+<tr>
+<td><a href="https://qiita.com/BaspisKawaE/items/933b883e4585ebd59299" rel="noopener noreferrer">你的 AI 還不知道「如何查證事物」。──開發調查技能「imozuru」並引發熱潮的故事 - Qiita</a></td>
+<td>150</td>
+<td>***</td>
+<td>AI 開發工具</td>
+<td>開發 AI 調查技能 imozuru</td>
+</tr>
+</tbody>
+</table>
+<h3>全部文章（略）</h3>
+<ol>
+<li><a href="https://qiita.com/TooMe/items/d7a8c1821456a5db8464" rel="noopener noreferrer">為什麼 Passkey 被認為是安全的？你能用你自己的話解釋嗎？ - Qiita</a> (204 users) — 解釋 Passkey 安全性的原因</li>
+<li><a href="https://note.com/kiyo_shin/n/n65182286adea" rel="noopener noreferrer">自行從論文重現富士通新技術「PHOTON」，LLM 速度提升 6.4 倍！！！｜Kiyoyuki Shingu</a> (155 users) — 重現富士通 PHOTON 技術</li>
+<li><a href="https://qiita.com/BaspisKawaE/items/933b883e4585ebd59299" rel="noopener noreferrer">你的 AI 還不知道「如何查證事物」。──開發調查技能「imozuru」並引發熱潮的故事 - Qiita</a> (150 users) — 開發 AI 調查技能 imozuru</li>
+<li><a href="https://zenn.dev/wwwave/articles/9ceb0469e24c1e" rel="noopener noreferrer">多虧了脆弱性判斷 AI Agent，終於能安心睡覺</a> (119 users) — 用 AI Agent 判斷脆弱性</li>
+<li><a href="https://piyolog.hatenadiary.jp/entry/2026/12/06/182337" rel="noopener noreferrer">AI 企業揭露的密碼解析進展與耐量子密碼遷移加速 - piyolog</a> (102 users) — AI 揭露密碼解析進展</li>
+<li><a href="https://note.com/seasonedegg/n/n9e159a56c1df" rel="noopener noreferrer">本來就很強的 Muse，導入 imozuru 後變得更加完美｜煮卵</a> (99 users) — 在 Muse 中導入 imozuru</li>
+<li><a href="https://omarchy.jp/" rel="noopener noreferrer">Omarchy - DHH 打造的、美觀且愉快地與 Agent 共用的 Linux</a> (52 users) — DHH 打造 Omarchy Linux</li>
+<li><a href="https://zenn.dev/mediba/articles/8ac621d40b67da" rel="noopener noreferrer">將規格書轉為 AI 可讀格式：取得、整形與分發的設計</a> (41 users) — 將規格書轉為 AI 可讀格式</li>
+<li><a href="https://gigazine.net/news/20261206-anything-frontend-art-direction/" rel="noopener noreferrer">免費的 AI 前端設計技能「Anything Frontend Art Direction」，根據主題自動決定配色、字體、留白與構圖</a> (17 users) — 推出免費 AI 前端設計技能</li>
+<li><a href="https://qiita.com/yuyanz/items/8072ab2500b0eef8d3d9" rel="noopener noreferrer">嘗試在 Microsoft Copilot 生成的 HTML 中加入一些小巧的巧思 - Qiita</a> (15 users) — 在 Copilot HTML 中加入巧思</li>
+<li><a href="https://blog.euhe.eu/posts/second-hand-router-backdoor/" rel="noopener noreferrer">我二手的 5G 路由器內建了一個以我命名的 Tailscale 後門</a> (15 users) — 二手路由器內建 Tailscale 後門</li>
+<li><a href="https://zenn.dev/hukusuke/articles/8ad9b1a07c64a9" rel="noopener noreferrer">將大型功能交給 AI Agent，初次實作即達成檢查清單一致率 97.6% 的開發流程</a> (13 users) — 用 AI Agent 開發大型功能</li>
+<li><a href="https://gigazine.net/news/20261206-lyra-326m/" rel="noopener noreferrer">僅用一台 RTX 3060Ti 打造的語言模型「Lyra-326M」登場，開發者為 14 歲</a> (9 users) — 14 歲開發 Lyra-326M</li>
+<li><a href="https://github.com/microsoft/FreeHand" rel="noopener noreferrer">GitHub - microsoft/FreeHand：一個讓模型自行決策的代理器，僅需約 200 字提示詞、一個 bash 工具與上下文編輯功能，在 frontier 模型上優於 Codex 和 Claude Code</a> (8 users) — 推出讓模型決策的 FreeHand</li>
+<li><a href="https://speakerdeck.com/tetsu1008/angou-gijutsu-o-shirou" rel="noopener noreferrer">了解加密技術</a> (6 users) — 介紹加密技術</li>
+<li><a href="https://levelset.space/posts/claude-duet-sessions/" rel="noopener noreferrer">Claude Duet 的功能變得相當複雜</a> (6 users) — Claude Duet 功能變得相當複雜</li>
+</ol>
+<hr>
+<h2>Hacker News（全球）</h2>
+<h3>注目話題</h3>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>分數</th>
+<th>興趣度</th>
+<th>類別</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://news.ycombinator.com/item?id=50779419" rel="noopener noreferrer">智能體記憶的教訓</a></td>
+<td>480pt</td>
+<td>***</td>
+<td>AI 開發工具</td>
+<td>智能體記憶的教訓</td>
+</tr>
+<tr>
+<td><a href="https://news.ycombinator.com/item?id=50784883" rel="noopener noreferrer">騰訊用開源權重模型與追蹤器解決 65 個未解數學難題</a></td>
+<td>379pt</td>
+<td>***</td>
+<td>重要 AI 模型 / 研究發布</td>
+<td>騰訊用開源模型解 65 個數學難題</td>
+</tr>
+<tr>
+<td><a href="https://news.ycombinator.com/item?id=50783316" rel="noopener noreferrer">本地模型現在已經夠用了</a></td>
+<td>356pt</td>
+<td>***</td>
+<td>重要 AI 模型 / 研究發布</td>
+<td>本地模型現在已經夠用了</td>
+</tr>
+</tbody>
+</table>
+<h3>全部文章（部分）</h3>
+<ol>
+<li><a href="https://news.ycombinator.com/item?id=50779419" rel="noopener noreferrer">智能體記憶的教訓</a> (480pt) — 智能體記憶的教訓
+   💬 社群觀點：多數人認為保留原始日誌比壓縮記憶更有效，但有人質疑未測試向量搜尋的效能。</li>
+<li><a href="https://news.ycombinator.com/item?id=50784883" rel="noopener noreferrer">騰訊用開源權重模型與追蹤器解決 65 個未解數學難題</a> (379pt) — 騰訊用開源模型解 65 個數學難題
+   💬 社群觀點：多數人讚賞開源模型實戰表現，但有人質疑標題誤導，實際僅解決 1 個難題。</li>
+<li><a href="https://news.ycombinator.com/item?id=50783316" rel="noopener noreferrer">本地模型現在已經夠用了</a> (356pt) — 本地模型現在已經夠用了
+   💬 社群觀點：多數人認為本地模型已足夠好用，但有人指出需視隱私與成本需求而定。</li>
+<li><a href="https://news.ycombinator.com/item?id=50783703" rel="noopener noreferrer">LLM UI 的惡臭與如何避免</a> (319pt) — LLM UI 的惡臭與如何避免
+   💬 社群觀點：多數人認同 LLM 生成 UI 存在惡臭問題，但有人指出此現象早於 AI 出現。</li>
+<li><a href="https://news.ycombinator.com/item?id=50781892" rel="noopener noreferrer">Intel 確認多項 CPU 存在超執行緒漏洞</a> (238pt) — Intel 確認 CPU 超執行緒漏洞
+   💬 社群觀點：多數人質疑 Intel 誠信，但有人指出微碼更新可緩解問題。</li>
+<li><a href="https://news.ycombinator.com/item?id=50785014" rel="noopener noreferrer">破解蘇黎世一家律師事務所窗戶上的密碼</a> (114pt) — 破解蘇黎世律師事務所窗戶密碼
+   💬 社群觀點：多數人讚賞文章技術內容與互動設計，但有人指出 AI 可輕易解謎。</li>
+<li><a href="https://news.ycombinator.com/item?id=50785139" rel="noopener noreferrer">Mirage：22 MB 內整合視覺語言模型、OCR、偵測與分割並做出決策</a> (10pt) — Mirage：22 MB 內整合視覺語言模型
+   💬 社群觀點：多數人肯定效能提升，但有人指出基準測試只比單執行緒，實際負載未必更快。</li>
+<li><a href="https://news.ycombinator.com/item?id=50785466" rel="noopener noreferrer">Gemini API 中的對話中系統指令</a> (7pt) — Gemini API 中的對話中系統指令</li>
+<li><a href="https://news.ycombinator.com/item?id=50785564" rel="noopener noreferrer">Show HN: Opsh – Linux 伺服器上的終端 AI 助理</a> (3pt) — Opsh：Linux 伺服器上的終端 AI 助理</li>
+</ol>
+<hr>
+<h2>Reddit</h2>
+<h3>注目話題</h3>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>票數</th>
+<th>留言數</th>
+<th>興趣度</th>
+<th>類別</th>
+<th>子版</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3>依類別列表</h3>
+<hr>
+<h2>資安部落格</h2>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>來源</th>
+<th>興趣度</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.aikido.dev/blog/transitive-dependencies" rel="noopener noreferrer">什麼是傳遞式依賴相依性以及如何保護它們？</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>解釋傳遞式相依性與保護方法</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/top-software-security-tools-for-fintech" rel="noopener noreferrer">金融科技與支付領域的頂級軟體安全工具</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>介紹金融科技安全軟體工具</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/top-software-security-tools-for-healthcare" rel="noopener noreferrer">2026 年醫療保健領域的頂級軟體安全工具</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>比較 2026 年醫療軟體安全工具</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/wordpress-stored-xss-deep-review" rel="noopener noreferrer">Aikido Deep Review 僅在 WordPress 提交後 10 分鐘就偵測到 XSS</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>Aikido Deep Review 10 分鐘偵測 WordPress XSS</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/aikido-vs-artex" rel="noopener noreferrer">從內部基準測試 ARTEX 中學到的教訓</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>內部基準測試 ARTEX 與 Aikido</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/vulnerability-response-readiness" rel="noopener noreferrer">回應準備工作必須在下一個 2shell 出現之前開始</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>回應準備工作需在下一個 2shell 出現前</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/wiz-cloud-remediation-and-response-generally-available" rel="noopener noreferrer">快速、受控的雲端回應：Wiz Cloud Remediation 與回應功能現已正式推出</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>Wiz Cloud Remediation 正式推出</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/wiz-aidr" rel="noopener noreferrer">Wiz AIDR：演進偵測與回應以適應代理時代</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>Wiz AIDR 演進偵測與回應</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/introducing-wiz-for-saas-security" rel="noopener noreferrer">推出 Wiz for SaaS：使用安全圖表保護關鍵業務平台</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>推出 Wiz for SaaS 保護關鍵業務平台</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/wiz-green-agent-generally-available" rel="noopener noreferrer">Wiz Green Agent 現已正式推出：以 AI 速度修復風險</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>Wiz Green Agent 正式推出修復風險</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/wiz-workstation-sensor-public-preview" rel="noopener noreferrer">Securing the Agentic Endpoint: Wiz Workstation Sensor 進入公開預覽</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>Wiz Workstation Sensor 進入公開預覽</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/closing-the-cloud-security-loop-from-detection-to-prevention" rel="noopener noreferrer">關閉雲端安全循環：從偵測到預防</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>Wiz 關閉雲端安全循環</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/wiz-at-reinvent-2026" rel="noopener noreferrer">Wiz 在 Re:Invent：以 AI 所需的廣度、深度與速度來保障安全</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>Wiz 在 Re:Invent 保障 AI</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/introducing-wiz-adr" rel="noopener noreferrer">介紹 Wiz ADR：透過應用程式情境強化雲端與 AI 偵測與回應</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>介紹 Wiz ADR 強化雲端與 AI 偵測</td>
+</tr>
+<tr>
+<td><a href="https://krebsonsecurity.com/2026/12/lawmakers-probe-data-security-at-id-verification-firms/" rel="noopener noreferrer">立法者調查 ID 驗證公司的資料安全</a></td>
+<td>Krebs on Security</td>
+<td>***</td>
+<td>立法者調查 ID 驗證公司資料安全</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html" rel="noopener noreferrer">OpenAI 與 Anthropic 確認 AI 模型測試中發現的網際網路加密弱點</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>OpenAI 與 Anthropic 確認網際網路加密弱點</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/12/google-chrome-to-distrust-p-256-ca-keys.html" rel="noopener noreferrer">Google Chrome 將於 2027 年 3 月不再信任 P-256 CA 金鑰</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>Google Chrome 將於 2027 年不再信任 P-256 CA</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/12/hackers-exploit-10-veeam-and-openemr.html" rel="noopener noreferrer">黑客利用 Veeam 與 OpenEMR 的 10 個漏洞進行活躍網路攻擊</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>黑客利用 Veeam 與 OpenEMR 漏洞攻擊</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/12/commercial-iphone-spyware-ultramob-went.html" rel="noopener noreferrer">商業 iPhone 間諜軟體 UltraMob 在 Apple App Store 隱藏六個月</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>商業 iPhone 間諜軟體 UltraMob 隱藏六個月</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/12/cisa-warns-of-3-critical-pingidm-and.html" rel="noopener noreferrer">CISA 警告 PingIDM 與 Azure API Management 三個嚴重漏洞遭積極利用</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>CISA 警告 PingIDM 與 Azure API Management 漏洞</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/12/artex-was-taken-down-but-7596-new.html" rel="noopener noreferrer">ARTEX 雖被下架，但仍有 7,596 台新主機出現</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>ARTEX 雖被下架仍有新主機出現</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/12/new-unpatched-zimbra-flaw-lets-hackers.html" rel="noopener noreferrer">未修補的 Zimbra 漏洞讓駭客在密碼重置後仍保有信箱存取權</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>未修補 Zimbra 漏洞讓駭客保有信箱存取權</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/12/hackers-target-acronis-backup-plugin.html" rel="noopener noreferrer">駭客針對 cPanel 與 WHM 的 Acronis Backup 插件進行積極利用</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>黑客針對 cPanel 與 WHM Acronis Backup 插件攻擊</td>
+</tr>
+<tr>
+<td><a href="https://dev.to/theoklitosbam7/what-makes-an-ai-coding-agent-worth-trusting-ki3" rel="noopener noreferrer">什麼讓 AI 程式碼代理值得信賴</a></td>
+<td>DEV Community</td>
+<td>***</td>
+<td>探討 AI 程式碼代理值得信賴的因素</td>
+</tr>
+<tr>
+<td><a href="https://dev.to/change03/mcp-config-is-five-different-file-formats-here-is-the-map-1ibd" rel="noopener noreferrer">MCP config 是五種不同的檔案格式。這裡有對照表。</a></td>
+<td>DEV Community</td>
+<td>***</td>
+<td>MCP config 是五種不同檔案格式</td>
+</tr>
+<tr>
+<td><a href="https://dev.to/procwire/designing-reliable-ai-agent-memory-in-automation-workflows-4ifn" rel="noopener noreferrer">設計自動化流程中可靠的 AI Agent 記憶</a></td>
+<td>DEV Community</td>
+<td>***</td>
+<td>設計自動化流程中可靠的 AI Agent 記憶</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/12/uber-autoclean-flag-cleanup/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">Uber Autoclean 移除 100 萬行陳舊程式碼與 16,000 個功能旗標</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>Uber Autoclean 移除百萬行陳舊程式碼</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/12/circleci-ai-testing/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">CircleCI 擴展 Smarter Testing，降低 CI/CD 成本並加速 AI 驅動的開發</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>CircleCI 擴展 Smarter Testing 降低 CI/CD 成本</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/12/azure-horizondb-postgresql-ga/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">Azure HorizonDB 隨一般可用推出向量搜尋與 AI 功能，內建 PostgreSQL</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>Azure HorizonDB 推出向量搜尋與 AI 功能</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/12/devframe-dev-tools/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">Devframe：一個中立的開發工具基礎架構，支援可插拔的開發環境</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>Devframe 提供可插拔開發工具基礎</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/12/digitalocean-microvms/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">DigitalOcean MicroVMs 簡化代理工作流，提供隔離且可恢復的虛擬機器</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>DigitalOcean MicroVMs 簡化代理工作流</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/articles/scoring-ai-test-automation/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">文章：超越通過率：從可靠性、感知與意圖評分 AI 測試自動化</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>PRISM 從三維度評分 AI 測試自動化</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/12/aws-context-ga/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">AWS Context 隨一般可用推出，為商業代理提供免費共享圖譜</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>AWS Context 推出免費共享圖譜服務</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>今日總結</h2>
+<h3>三大焦點議題</h3>
+<ol>
+<li><strong>【AI 安全與加密】</strong> — OpenAI 與 Anthropic 揭露部分保護網路的暗號存在解析進展，促使政府加速推動耐量子密碼遷移。相關瀏覽器與認證機構也提前調整對應措施以確保網路安全。</li>
+<li><strong>【AI 效能與工具】</strong> — 富士通新技術 PHOTON 讓 LLM 速度提升 6.4 倍，另有 AI Agent 自動判斷軟體脆弱性解決安全漏洞問題。</li>
+<li><strong>【AI 代理與開發】</strong> — 團隊將大型功能交給 AI Agent，初次實作即達成檢查清單一致率 97.6%，並有多款新工具如 FreeHand 與 Omarchy Linux 推出。</li>
+</ol>
+<h3>跨平台熱點重疊</h3>
+<ul>
+<li><strong>AI 安全與加密</strong>：Hatena + RSS 同步出現 — OpenAI 與 Anthropic 揭露部分保護網路的暗號存在解析進展，促使政府加速推動耐量子密碼遷移。</li>
+</ul>
+</article>
+</main>
+</body>
+</html>
