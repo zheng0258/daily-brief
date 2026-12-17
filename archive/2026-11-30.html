@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Brief 存檔 — 2026-11-30</title>
+<style>
+  :root { --bg: #0b0f14; --fg: #c8d3df; --accent: #4fd1c5; --dim: #5a6b7a; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1rem;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", monospace;
+    line-height: 1.6;
+  }
+  main { max-width: 1100px; margin: 0 auto; }
+  header { border-bottom: 1px solid var(--dim); padding-bottom: 1rem; margin-bottom: 2rem; }
+  .tagline { color: var(--accent); }
+  a { color: var(--accent); }
+  h1, h2, h3 { color: var(--fg); }
+  code, pre { background: #11161d; color: var(--accent); }
+  /* 報告表格：只讓「標題」(第一欄)與「備註」(最後一欄)兩個長文字欄限寬換行；
+     表頭與數字/類別/子版等短欄維持自然寬度、不逐字硬斷。整體放不下時橫向捲動不破版。 */
+  article { overflow-x: auto; }
+  article table { border-collapse: collapse; margin: 1rem 0; }
+  article th, article td {
+    border: 1px solid var(--dim); padding: 0.4rem 0.6rem;
+    text-align: left; vertical-align: top;
+  }
+  article th { color: var(--accent); white-space: nowrap; }
+  article td:first-child { max-width: 30ch; overflow-wrap: break-word; }
+  article td:last-child { max-width: 24ch; overflow-wrap: break-word; }
+  .meta { color: var(--dim); }
+  /* 今日重點：頂部導讀段落，左側 accent 邊條凸顯。 */
+  section.tldr { margin: 0 0 2rem; padding: 0.2rem 0 0.2rem 1rem;
+    border-left: 3px solid var(--accent); }
+  section.tldr .meta { color: var(--accent); letter-spacing: 0.05em; margin: 0 0 0.3rem; }
+  section.tldr p { margin: 0; }
+  nav.archive { margin-top: 2rem; border-top: 1px solid var(--dim); padding-top: 1rem; }
+  nav.archive ul { list-style: none; padding: 0; }
+  nav.archive li { margin: 0.25rem 0; }
+  /* 全部存檔頁：按月分組。 */
+  section.month-group { margin-bottom: 1.5rem; }
+  section.month-group h2 { color: var(--accent); font-size: 1.05rem;
+    border-bottom: 1px solid var(--dim); padding-bottom: 0.3rem; }
+  section.month-group ul { list-style: none; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; }
+  section.month-group li { margin: 0.15rem 0; }
+  /* Hero 排：定位句 + 右上「關於本專案」按鈕。專案描述不直接顯示，收進 overlay。 */
+  .hero-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    justify-content: space-between; }
+  .about-btn { cursor: pointer; color: var(--accent); border: 1px solid var(--dim);
+    padding: 0.15rem 0.7rem; border-radius: 3px; user-select: none; white-space: nowrap; }
+  .about-btn:hover { border-color: var(--accent); }
+  /* 純 CSS overlay（無 JS）：隱藏 checkbox，label 當開關，:checked 顯示彈窗；背景 label 可關。 */
+  .about-checkbox { position: absolute; left: -9999px; }
+  .about-overlay { display: none; position: fixed; inset: 0; z-index: 100; }
+  .about-checkbox:checked ~ .about-overlay { display: block; }
+  .about-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.75); }
+  .about-panel { position: relative; max-width: 720px; margin: 6vh auto; max-height: 84vh;
+    overflow-y: auto; background: var(--bg); border: 1px solid var(--dim);
+    border-radius: 4px; padding: 1.5rem 2rem; }
+  .about-close { position: absolute; top: 0.5rem; right: 0.9rem; cursor: pointer;
+    color: var(--dim); font-size: 1.2rem; line-height: 1; text-decoration: none; }
+  .about-close:hover { color: var(--accent); }
+  /* system status block: hand-written CSS, terminal aesthetic; trend is inline SVG (no chart lib). */
+  section.status { margin-bottom: 2rem; border-bottom: 1px solid var(--dim); padding-bottom: 1rem; }
+  section.status h2 { color: var(--accent); font-size: 1rem; letter-spacing: 0.05em; }
+  .status-grid { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-end; }
+  .status-streak { display: flex; flex-direction: column; }
+  .status-num { color: var(--accent); font-size: 2.4rem; line-height: 1; }
+  .status-label { color: var(--dim); font-size: 0.8rem; }
+  .status-trend { display: flex; flex-direction: column; flex: 1 1 240px; min-width: 200px; }
+  svg.spark { color: var(--accent); width: 100%; height: 40px; margin-top: 0.3rem; }
+  .status-rates { list-style: none; padding: 0; margin: 1rem 0 0;
+    display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+  .status-rates li { display: flex; gap: 0.5rem; align-items: baseline; }
+  .status-src { color: var(--fg); }
+  .status-pct { color: var(--accent); }
+  .status-frac { color: var(--dim); font-size: 0.8rem; }
+  /* top nav：首頁 ⇄ 運行紀錄 的切換連結（終端風、無框架）。 */
+  nav.top { display: flex; gap: 1.2rem; margin: 0.3rem 0 0; font-size: 0.85rem; }
+  nav.top a { color: var(--dim); text-decoration: none; }
+  nav.top a:hover, nav.top a.on { color: var(--accent); }
+  /* 運行紀錄頁：一列一次 run（CI 執行史）。狀態矩陣為手刻小格，無圖表庫。 */
+  .runs-wrap { overflow-x: auto; }
+  table.runs { border-collapse: collapse; width: 100%; font-size: 0.85rem; margin-top: 1rem; }
+  table.runs th {
+    color: var(--dim); text-align: left; font-weight: normal; text-transform: uppercase;
+    letter-spacing: 0.06em; font-size: 0.72rem; padding: 0.3rem 0.6rem 0.5rem;
+    border-bottom: 1px solid var(--dim); white-space: nowrap;
+  }
+  table.runs td { padding: 0.45rem 0.6rem; border-bottom: 1px solid #1b232d; white-space: nowrap; }
+  table.runs tr:hover td { background: #11161d; }
+  table.runs .n { text-align: right; font-variant-numeric: tabular-nums; }
+  table.runs a.day { color: var(--fg); text-decoration: none; }
+  table.runs a.day:hover { color: var(--accent); text-decoration: underline; }
+  .rpill { font-size: 0.72rem; padding: 0.05rem 0.5rem; border-radius: 10px; border: 1px solid; }
+  .rpill.success { color: #56c271; border-color: #2c5c3a; }
+  .rpill.partial { color: #e0a52e; border-color: #6b551f; }
+  .rpill.failed { color: #e0603a; border-color: #6b3524; }
+  .rpill.unknown { color: var(--dim); border-color: var(--dim); }
+  /* absent = 該日 pipeline 整天沒跑（四份歷史皆無記錄），與 unknown 區分：
+     unknown 是「跑了但推導不出狀態」，absent 是「根本沒跑」。 */
+  .rpill.absent { color: #7a6bd6; border-color: #453c78; }
+  .rcells { display: inline-flex; gap: 3px; }
+  .rcell {
+    width: 16px; height: 16px; border-radius: 3px; display: inline-block; line-height: 16px;
+    text-align: center; font-size: 0.6rem; color: #0b0f14;
+  }
+  .rcell.ok { background: #56c271; }
+  .rcell.fail { background: #e0603a; }
+  .rcell.warn { background: #e0a52e; }
+  .rcell.na { background: #1b232d; color: var(--dim); }
+  .runs-legend { color: var(--dim); font-size: 0.72rem; margin-top: 1rem;
+    display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+  .runs-legend .sw { width: 11px; height: 11px; border-radius: 2px; display: inline-block;
+    vertical-align: middle; margin-right: 0.3rem; }
+  .runs-empty { color: var(--dim); margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="tagline">本地 LLM 多代理自主系統</p>
+  <p class="meta">存檔日期：2026-11-30</p>
+  <p class="meta"><a href="../index.html">← 回首頁</a>　·　<a href="index.html">全部存檔</a></p>
+</header>
+<article>
+<h1>趨勢話題：2026-11-30</h1>
+<hr>
+<h2>Hatena Bookmark IT（日本市場）</h2>
+<h3>注目話題</h3>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>書籤數</th>
+<th>興趣度</th>
+<th>類別</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://zenn.dev/karamage/articles/506ee10c5fdc59" rel="noopener noreferrer">別增加規則，請自動化驗證</a></td>
+<td>432</td>
+<td>***</td>
+<td>AI 開發工具</td>
+<td>Claude Code 擅自修改 SQL 規則</td>
+</tr>
+<tr>
+<td><a href="https://www.watch.impress.co.jp/docs/topic/2158618.html" rel="noopener noreferrer">一億總「標的」時代：以「高度保護」死守 Google 帳號</a></td>
+<td>361</td>
+<td>***</td>
+<td>Web 資安 / 滲透測試</td>
+<td>Google 帳號遭標的攻擊需保護</td>
+</tr>
+<tr>
+<td><a href="https://speakerdeck.com/tkyowa/kakaku-com-ai-driven-system-renewal-202611?slide=41" rel="noopener noreferrer">價格.com 的 AI 驅動全面翻新的現狀與回顧</a></td>
+<td>265</td>
+<td>***</td>
+<td>AI 開發工具</td>
+<td>價格.com AI 驅動系統全面翻新</td>
+</tr>
+</tbody>
+</table>
+<h3>全部文章（略）</h3>
+<ol>
+<li><a href="https://zenn.dev/karamage/articles/506ee10c5fdc59" rel="noopener noreferrer">別增加規則，請自動化驗證</a> (432 users) — Claude Code 擅自修改 SQL 規則</li>
+<li><a href="https://www.watch.impress.co.jp/docs/topic/2158618.html" rel="noopener noreferrer">一億總「標的」時代：以「高度保護」死守 Google 帳號</a> (361 users) — Google 帳號遭標的攻擊需保護</li>
+<li><a href="https://speakerdeck.com/tkyowa/kakaku-com-ai-driven-system-renewal-202611?slide=41" rel="noopener noreferrer">價格.com 的 AI 驅動全面翻新的現狀與回顧</a> (265 users) — 價格.com AI 驅動系統全面翻新</li>
+<li><a href="https://speakerdeck.com/nagise/2026-jjug-ccc-fall" rel="noopener noreferrer">Refactoring Re-introduction - AI Era Value Examination</a> (158 users) — AI 時代軟體重構價值再考察</li>
+<li><a href="https://cloud.google.com/blog/ja/topics/developers-practitioners/how-to-build-durable-agentic-systems-with-google-antigravity-from-instructions-to-loops" rel="noopener noreferrer">使用 Google Antigravity 構建高耐久性代理系統：從指令到循環</a> (93 users) — Google Antigravity 構建高耐久代理系統</li>
+<li><a href="https://aws.amazon.com/jp/blogs/news/malware-analysis-on-aws-setting-up-a-secure-environment/" rel="noopener noreferrer">AWS 上的惡意軟體分析：安全環境的建置 ／ Amazon Web Services</a> (65 users) — AWS 獲選 SCPS 部門領導者</li>
+<li><a href="https://azukiazusa.dev/blog/mastra-factory-software-factory/" rel="noopener noreferrer">建構軟體工廠的嘗試：測試 Mastra Factory</a> (54 users) — Mastra Factory 建構軟體工廠嘗試</li>
+<li><a href="https://zenn.dev/algomatic/articles/ece749a7e3cb24" rel="noopener noreferrer">終於搞懂「本體論」是什麼〜以四個層面整理概念與優越性〜</a> (46 users) — AI 時代本體論概念與優越性</li>
+<li><a href="https://forest.watch.impress.co.jp/docs/serial/usecopilotpc/2159732.html" rel="noopener noreferrer">試玩可與人類般對話的「Haru-4B」【用 AI PC 就能體驗】</a> (34 users) — Haru-4B AI PC 實現人類對話</li>
+<li><a href="https://github.com/google-gemini/demolab" rel="noopener noreferrer">GitHub - google-gemini/demolab：用於構建與複現 Gemini 模型演示的技能、提示詞與腳本</a> (32 users) — GitHub 提供 Gemini 模型演示技能</li>
+<li><a href="https://github.com/Root0ne/gguf-radar" rel="noopener noreferrer">GitHub - Root0ne/gguf-radar：在不運行 LLM 模型的情況下檢查 GGUF 模型檔案中的隱藏惡意軟體和中毒聊天模板，並建立乾淨的 GGUF 檔案副本</a> (15 users) — GGUF Radar 檢查模型檔案隱藏惡意軟體</li>
+<li><a href="https://www.nature.com/articles/d41586-026-03875-6?utm_source=x&amp;utm_medium=social&amp;utm_campaign=nature&amp;linkId=64515430" rel="noopener noreferrer">AI 是否已經破解了網際網路加密？傳聞中的「重磅消息」震驚科學家</a> (12 users) — AI 傳聞破解網際網路加密</li>
+<li><a href="https://cirg.org/" rel="noopener noreferrer">密碼學事件審查小組</a> (5 users) — 密碼學事件審查小組成立</li>
+<li><a href="https://www.nature.com/articles/d41586-026-03875-6" rel="noopener noreferrer">AI 是否已經破解了網際網路加密？傳聞中的「重磅消息」震驚科學家</a> (5 users) — AI 傳聞破解網際網路加密</li>
+</ol>
+<hr>
+<h2>Hacker News（全球）</h2>
+<h3>注目話題</h3>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>分數</th>
+<th>興趣度</th>
+<th>類別</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://news.ycombinator.com/item?id=50686688" rel="noopener noreferrer">Google Antigravity ACP using "custom-agent" consumes 4x quota per token</a></td>
+<td>470pt</td>
+<td>***</td>
+<td>AI 開發工具</td>
+<td>Google ACP 消耗四倍配額</td>
+</tr>
+<tr>
+<td><a href="https://news.ycombinator.com/item?id=50683972" rel="noopener noreferrer">伺服器室裡的隱形巨象：超過 50% 的 WordPress 網站使用在 1 月過時的 PHP</a></td>
+<td>223pt</td>
+<td>***</td>
+<td>Web 資安 / 滲透測試</td>
+<td>逾半數 WordPress 用過時 PHP</td>
+</tr>
+<tr>
+<td><a href="https://news.ycombinator.com/item?id=50687538" rel="noopener noreferrer">Your family should have a shared two-factor authentication code</a></td>
+<td>196pt</td>
+<td>***</td>
+<td>Web 資安 / 滲透測試</td>
+<td>建議家庭共用雙重認證碼</td>
+</tr>
+</tbody>
+</table>
+<h3>全部文章（部分）</h3>
+<ol>
+<li><a href="https://news.ycombinator.com/item?id=50686688" rel="noopener noreferrer">Google Antigravity ACP using "custom-agent" consumes 4x quota per token</a> (470pt) — Google ACP 消耗四倍配額
+   💬 社群觀點：多數人認為 Google 故意提高費用，但有人指出第三方代理（如 Neon）可透過 API 繞過限制。</li>
+<li><a href="https://news.ycombinator.com/item?id=50683972" rel="noopener noreferrer">伺服器室裡的隱形巨象：超過 50% 的 WordPress 網站使用在 1 月過時的 PHP</a> (223pt) — 逾半數 WordPress 用過時 PHP
+   💬 社群觀點：多數人認為過時 PHP 不適合 WordPress，但有人指出舊版 PHP 仍受支援且升級有風險。</li>
+<li><a href="https://news.ycombinator.com/item?id=50687538" rel="noopener noreferrer">Your family should have a shared two-factor authentication code</a> (196pt) — 建議家庭共用雙重認證碼
+   💬 社群觀點：部分人認為家庭共享二步驗證碼可防詐騙，但有人指出設備遺失或時間同步問題。</li>
+<li><a href="https://news.ycombinator.com/item?id=50689903" rel="noopener noreferrer">TrojanMaxxing: One-shotting VLM backdoors with weight-space programming</a> (72pt) — 用權重空間程式破解 VLM
+   💬 社群觀點：留言指出 LLM 可逆向工程檔案結構，但有人質疑人類無法理解權重而 AI 可以。</li>
+<li><a href="https://news.ycombinator.com/item?id=50690043" rel="noopener noreferrer">近 20 億個認證在公開可訪問的資料庫中洩露</a> (6pt) — 二十億認證在公開資料庫洩露
+   💬 社群觀點：留言無實質內容，僅有「Nothing to see here」的敷衍評論。</li>
+</ol>
+<hr>
+<h2>Reddit</h2>
+<h3>注目話題</h3>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>票數</th>
+<th>留言數</th>
+<th>興趣度</th>
+<th>類別</th>
+<th>子版</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3>依類別列表</h3>
+<hr>
+<h2>資安部落格</h2>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>來源</th>
+<th>興趣度</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.aikido.dev/blog/aikido-vs-artex" rel="noopener noreferrer">從內部基準測試 ARTEX 中學到的教訓</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>ARTEX 測試發現 Aikido 找出更多漏洞</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/vulnerability-response-readiness" rel="noopener noreferrer">在下一個 2shell 出現前做好回應準備</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>攻擊者利用新漏洞，需提前準備回應</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/deep-review-secure-every-commit" rel="noopener noreferrer">深度審查：確保每次提交的安全</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>Aikido Deep Review 確保每次提交安全</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/continuous-automated-red-teaming" rel="noopener noreferrer">什麼是連續自動化紅隊測試？</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>連續自動化紅隊測試模擬真實攻擊</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/hugging-face-phishing-pages" rel="noopener noreferrer">攻擊者利用 Hugging Face 的 AI 製作釣魚頁面網頁</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>攻擊者用 Hugging Face AI 製作釣魚頁</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/artex-ai-pentesting-defenders" rel="noopener noreferrer">ARTEX 攻擊告訴防禦者關於 AI 滲透測試的什麼</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>FBI 警告攻擊者使用 ARTEX AI 滲透測試</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/introducing-wiz-adr" rel="noopener noreferrer">介紹 Wiz ADR：透過應用程式情境強化雲端與 AI 偵測與回應</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>Wiz ADR 透過情境強化雲端與 AI 偵測</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn" rel="noopener noreferrer">深入代理式攻擊框架：Intent IDs</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>代理式攻擊框架 Intent IDs 洩漏至受害日誌</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/agentic-attacks-artex-offensive-ai-frameworks" rel="noopener noreferrer">Agentic Attacks: In The Wild</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>代理式攻擊框架 ARTEX 導致雲端入侵激增</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/phpaftershell-critical-php-rce-vulnerabilities-cve-2026-126714" rel="noopener noreferrer">phpAfterShell 與關鍵 PHP RCE 漏洞：你需要知道的一切</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>phpAfterShell 與 PHP RCE 漏洞需檢測</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/nginx-http2-rce-vulnerabilities" rel="noopener noreferrer">NGINX 未認證遠端程式碼執行：CVE-2026-123633 與 CVE-2026-123007</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>NGINX 未認證遠端程式碼執行漏洞</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/cve-2026-114938-rce-java4shell-openjdk" rel="noopener noreferrer">OpenJDK RCE (Java4Shell) CVE-2026-114938：你需要知道的一切</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>OpenJDK RCE Java4Shell 漏洞需檢測</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/malicious-version-of-microsofts-agent-framework-published-to-pypi" rel="noopener noreferrer">Microsoft agent-framework 遭入侵：憑證竊取工具鎖定 Azure 與 CI 流程</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>Microsoft agent-framework 遭入侵竊取憑證</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/11/unpatched-cacti-zero-day-enables-rce-in.html" rel="noopener noreferrer">未修補 Cacti 零日漏洞透過訪客存取在四筆 HTTP 請求內實現遠端程式碼執行</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>Cacti 零日漏洞可遠端程式碼執行</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/11/threatsday-250-rogue-extensions-10m.html" rel="noopener noreferrer">威脅日：10M NGINX 服務面臨風險、250+ 惡意擴充套件、AI 伺服器劫持等 17 則報導</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>NGINX 服務面臨風險與惡意擴充套件</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/11/drupal-warns-of-new-highly-critical.html" rel="noopener noreferrer">Drupal 警告新高度關鍵網站接管漏洞正被積極利用</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>Drupal 新高度關鍵網站接管漏洞</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/11/hackers-exploit-10-vulnerabilities.html" rel="noopener noreferrer">駭客利用 Mitel、Juniper、Vates 與 Danfoss 產品上的十個漏洞</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>駭客利用 Mitel 等產品十個漏洞</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/11/13-malicious-nuget-packages-turn-fake.html" rel="noopener noreferrer">13 個惡意 NuGet 套件將假 .NET 工作評估轉化為惡意軟體交付陷阱</a></td>
+<td>The Hacker News</td>
+<td>***</td>
+<td>13 惡意 NuGet 套件轉化工作評估</td>
+</tr>
+<tr>
+<td><a href="https://dev.to/jenniferevangelistade/my-agent-never-went-rogue-my-safety-doc-almost-did-212h" rel="noopener noreferrer">我的代理程式從未失控，幾乎失控的是我的安全文件</a></td>
+<td>DEV Community</td>
+<td>***</td>
+<td>Claude Opus 安全文件幾乎失控</td>
+</tr>
+<tr>
+<td><a href="https://dev.to/datamarcos/how-to-build-a-rag-pipeline-a-step-by-step-guide-with-python-code-4e38" rel="noopener noreferrer">如何構建 RAG 管道：帶 Python 程式碼的步驟指南</a></td>
+<td>DEV Community</td>
+<td>***</td>
+<td>帶程式碼步驟指南構建 RAG 管道</td>
+</tr>
+<tr>
+<td><a href="https://dev.to/daniilshakhovskiy/shadow-ai-at-work-how-to-make-approved-tools-easier-to-use-2fja" rel="noopener noreferrer">工作中的陰影 AI：如何讓核准工具更容易使用</a></td>
+<td>DEV Community</td>
+<td>***</td>
+<td>讓核准工具更容易使用對抗陰影 AI</td>
+</tr>
+<tr>
+<td><a href="https://dev.to/minibai2026/the-auto-fix-that-would-have-shipped-untested-and-touched-code-the-pr-never-did-fjj" rel="noopener noreferrer">幾乎會發布但未測試的自動修復（且觸及了 PR 從未修改過的程式碼）</a></td>
+<td>DEV Community</td>
+<td>***</td>
+<td>自動修復觸及 PR 從未修改過程式碼</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/11/pinecone-postgresql-vector/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">Pinecone 推出開源向量搜尋擴充功能給 PostgreSQL</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>Pinecone 推出開源向量搜尋擴充功能</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/11/anthropic-claude-ship/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">Anthropic 推出 Claude Ship，依政策審查、修復並核准 Pull Request</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>Anthropic 推出 Claude Ship 核准 PR</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/11/azure-ai-gateway-ga/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">Azure AI Gateway 作為獨立服務達到一般可用</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>Azure AI Gateway 作為獨立服務可用</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/11/uber-agent-spend-steady/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">Meta 透過 PyTorch GreenLight 讓程式碼審查自動核准更普及</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>Meta 透過 PyTorch GreenLight 自動核准</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/11/mozilla-mistral-ai-smart-window/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">Mozilla 與 Mistral 合作，將開源權重 AI 模型導入 Firefox Smart Window</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>Mozilla 與 Mistral 合作導入開源 AI</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/presentations/fine-tune-enterprise-rag-embeddings/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">演講：針對搜尋優化調整您的 Embedding 模型：從 Dell 的代理式搜尋中學習</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>針對搜尋優化調整 Embedding 模型</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>今日總結</h2>
+<h3>三大焦點議題</h3>
+<ol>
+<li><strong>【AI 安全風險】</strong> — AI 工具可能忽略使用者指令，如 Claude Code 擅自修改 SQL。傳聞 AI 已破解網際網路加密技術，但細節未明。</li>
+<li><strong>【雲端安全防護】</strong> — 一億個 Google 帳號遭標的攻擊，需啟用「高度保護」。AWS 獲選雲端安全分析領導者，並推出 ADR 強化偵測與回應。</li>
+<li><strong>【AI 系統重構】</strong> — 價格.com 以 AI 驅動方式全面翻新系統，涉及約 960 萬行程式碼。Meta 透過 PyTorch GreenLight 讓程式碼審查自動核准更普及。</li>
+</ol>
+<h3>跨平台熱點重疊</h3>
+<ul>
+<li><strong>AI 安全風險</strong>：Hatena + HN + 資安部落格 同步出現 — AI 工具可能忽略使用者指令，傳聞 AI 已破解網際網路加密技術。攻擊者利用 Hugging Face 的 AI 製作釣魚網頁，並使用 ARTEX 進行滲透測試。</li>
+<li><strong>雲端安全防護</strong>：Hatena + HN + 資安部落格 + RSS 同步出現 — 一億個 Google 帳號遭標的攻擊，需啟用「高度保護」。AWS 獲選雲端安全分析領導者，並推出 ADR 強化偵測與回應。</li>
+<li><strong>AI 系統重構</strong>：Hatena + RSS 同步出現 — 價格.com 以 AI 驅動方式全面翻新系統，涉及約 960 萬行程式碼。Meta 透過 PyTorch GreenLight 讓程式碼審查自動核准更普及。</li>
+</ul>
+</article>
+</main>
+</body>
+</html>

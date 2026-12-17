@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Brief 存檔 — 2026-12-16</title>
+<style>
+  :root { --bg: #0b0f14; --fg: #c8d3df; --accent: #4fd1c5; --dim: #5a6b7a; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2rem 1rem;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", monospace;
+    line-height: 1.6;
+  }
+  main { max-width: 1100px; margin: 0 auto; }
+  header { border-bottom: 1px solid var(--dim); padding-bottom: 1rem; margin-bottom: 2rem; }
+  .tagline { color: var(--accent); }
+  a { color: var(--accent); }
+  h1, h2, h3 { color: var(--fg); }
+  code, pre { background: #11161d; color: var(--accent); }
+  /* 報告表格：只讓「標題」(第一欄)與「備註」(最後一欄)兩個長文字欄限寬換行；
+     表頭與數字/類別/子版等短欄維持自然寬度、不逐字硬斷。整體放不下時橫向捲動不破版。 */
+  article { overflow-x: auto; }
+  article table { border-collapse: collapse; margin: 1rem 0; }
+  article th, article td {
+    border: 1px solid var(--dim); padding: 0.4rem 0.6rem;
+    text-align: left; vertical-align: top;
+  }
+  article th { color: var(--accent); white-space: nowrap; }
+  article td:first-child { max-width: 30ch; overflow-wrap: break-word; }
+  article td:last-child { max-width: 24ch; overflow-wrap: break-word; }
+  .meta { color: var(--dim); }
+  /* 今日重點：頂部導讀段落，左側 accent 邊條凸顯。 */
+  section.tldr { margin: 0 0 2rem; padding: 0.2rem 0 0.2rem 1rem;
+    border-left: 3px solid var(--accent); }
+  section.tldr .meta { color: var(--accent); letter-spacing: 0.05em; margin: 0 0 0.3rem; }
+  section.tldr p { margin: 0; }
+  nav.archive { margin-top: 2rem; border-top: 1px solid var(--dim); padding-top: 1rem; }
+  nav.archive ul { list-style: none; padding: 0; }
+  nav.archive li { margin: 0.25rem 0; }
+  /* 全部存檔頁：按月分組。 */
+  section.month-group { margin-bottom: 1.5rem; }
+  section.month-group h2 { color: var(--accent); font-size: 1.05rem;
+    border-bottom: 1px solid var(--dim); padding-bottom: 0.3rem; }
+  section.month-group ul { list-style: none; padding: 0;
+    display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; }
+  section.month-group li { margin: 0.15rem 0; }
+  /* Hero 排：定位句 + 右上「關於本專案」按鈕。專案描述不直接顯示，收進 overlay。 */
+  .hero-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    justify-content: space-between; }
+  .about-btn { cursor: pointer; color: var(--accent); border: 1px solid var(--dim);
+    padding: 0.15rem 0.7rem; border-radius: 3px; user-select: none; white-space: nowrap; }
+  .about-btn:hover { border-color: var(--accent); }
+  /* 純 CSS overlay（無 JS）：隱藏 checkbox，label 當開關，:checked 顯示彈窗；背景 label 可關。 */
+  .about-checkbox { position: absolute; left: -9999px; }
+  .about-overlay { display: none; position: fixed; inset: 0; z-index: 100; }
+  .about-checkbox:checked ~ .about-overlay { display: block; }
+  .about-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.75); }
+  .about-panel { position: relative; max-width: 720px; margin: 6vh auto; max-height: 84vh;
+    overflow-y: auto; background: var(--bg); border: 1px solid var(--dim);
+    border-radius: 4px; padding: 1.5rem 2rem; }
+  .about-close { position: absolute; top: 0.5rem; right: 0.9rem; cursor: pointer;
+    color: var(--dim); font-size: 1.2rem; line-height: 1; text-decoration: none; }
+  .about-close:hover { color: var(--accent); }
+  /* system status block: hand-written CSS, terminal aesthetic; trend is inline SVG (no chart lib). */
+  section.status { margin-bottom: 2rem; border-bottom: 1px solid var(--dim); padding-bottom: 1rem; }
+  section.status h2 { color: var(--accent); font-size: 1rem; letter-spacing: 0.05em; }
+  .status-grid { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-end; }
+  .status-streak { display: flex; flex-direction: column; }
+  .status-num { color: var(--accent); font-size: 2.4rem; line-height: 1; }
+  .status-label { color: var(--dim); font-size: 0.8rem; }
+  .status-trend { display: flex; flex-direction: column; flex: 1 1 240px; min-width: 200px; }
+  svg.spark { color: var(--accent); width: 100%; height: 40px; margin-top: 0.3rem; }
+  .status-rates { list-style: none; padding: 0; margin: 1rem 0 0;
+    display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+  .status-rates li { display: flex; gap: 0.5rem; align-items: baseline; }
+  .status-src { color: var(--fg); }
+  .status-pct { color: var(--accent); }
+  .status-frac { color: var(--dim); font-size: 0.8rem; }
+  /* top nav：首頁 ⇄ 運行紀錄 的切換連結（終端風、無框架）。 */
+  nav.top { display: flex; gap: 1.2rem; margin: 0.3rem 0 0; font-size: 0.85rem; }
+  nav.top a { color: var(--dim); text-decoration: none; }
+  nav.top a:hover, nav.top a.on { color: var(--accent); }
+  /* 運行紀錄頁：一列一次 run（CI 執行史）。狀態矩陣為手刻小格，無圖表庫。 */
+  .runs-wrap { overflow-x: auto; }
+  table.runs { border-collapse: collapse; width: 100%; font-size: 0.85rem; margin-top: 1rem; }
+  table.runs th {
+    color: var(--dim); text-align: left; font-weight: normal; text-transform: uppercase;
+    letter-spacing: 0.06em; font-size: 0.72rem; padding: 0.3rem 0.6rem 0.5rem;
+    border-bottom: 1px solid var(--dim); white-space: nowrap;
+  }
+  table.runs td { padding: 0.45rem 0.6rem; border-bottom: 1px solid #1b232d; white-space: nowrap; }
+  table.runs tr:hover td { background: #11161d; }
+  table.runs .n { text-align: right; font-variant-numeric: tabular-nums; }
+  table.runs a.day { color: var(--fg); text-decoration: none; }
+  table.runs a.day:hover { color: var(--accent); text-decoration: underline; }
+  .rpill { font-size: 0.72rem; padding: 0.05rem 0.5rem; border-radius: 10px; border: 1px solid; }
+  .rpill.success { color: #56c271; border-color: #2c5c3a; }
+  .rpill.partial { color: #e0a52e; border-color: #6b551f; }
+  .rpill.failed { color: #e0603a; border-color: #6b3524; }
+  .rpill.unknown { color: var(--dim); border-color: var(--dim); }
+  /* absent = 該日 pipeline 整天沒跑（四份歷史皆無記錄），與 unknown 區分：
+     unknown 是「跑了但推導不出狀態」，absent 是「根本沒跑」。 */
+  .rpill.absent { color: #7a6bd6; border-color: #453c78; }
+  .rcells { display: inline-flex; gap: 3px; }
+  .rcell {
+    width: 16px; height: 16px; border-radius: 3px; display: inline-block; line-height: 16px;
+    text-align: center; font-size: 0.6rem; color: #0b0f14;
+  }
+  .rcell.ok { background: #56c271; }
+  .rcell.fail { background: #e0603a; }
+  .rcell.warn { background: #e0a52e; }
+  .rcell.na { background: #1b232d; color: var(--dim); }
+  .runs-legend { color: var(--dim); font-size: 0.72rem; margin-top: 1rem;
+    display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; }
+  .runs-legend .sw { width: 11px; height: 11px; border-radius: 2px; display: inline-block;
+    vertical-align: middle; margin-right: 0.3rem; }
+  .runs-empty { color: var(--dim); margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="tagline">本地 LLM 多代理自主系統</p>
+  <p class="meta">存檔日期：2026-12-16</p>
+  <p class="meta"><a href="../index.html">← 回首頁</a>　·　<a href="index.html">全部存檔</a></p>
+</header>
+<article>
+<h1>趨勢話題：2026-12-16</h1>
+<hr>
+<h2>Hatena Bookmark IT（日本市場）</h2>
+<h3>注目話題</h3>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>書籤數</th>
+<th>興趣度</th>
+<th>類別</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://qiita.com/Sabakan0123/items/cc7fee4a8901f321d8b8" rel="noopener noreferrer">因 PDF 廣告煩人而調查時，發現不知何時啟動的 VPN 正在運作，實在很鬱悶 - Qiita</a></td>
+<td>422</td>
+<td>***</td>
+<td>Web 資安 / 滲透測試</td>
+<td>用戶發現未知 VPN 導致 PDF 廣告</td>
+</tr>
+<tr>
+<td><a href="https://www.trendmicro.com/ja_jp/about/announce/announces-20261215-01.html" rel="noopener noreferrer">【重要】 客戶資訊洩漏通知 ／ Trend Micro</a></td>
+<td>280</td>
+<td>***</td>
+<td>Web 資安 / 滲透測試</td>
+<td>趨勢科技確認客戶資訊遭洩漏</td>
+</tr>
+<tr>
+<td><a href="https://speakerdeck.com/yukukotani/software-factory-and-ai-native-org" rel="noopener noreferrer">從 Software Factory 思考 AI-Native 開發組織的打造</a></td>
+<td>119</td>
+<td>***</td>
+<td>AI 開發工具</td>
+<td>分享打造 AI-Native 開發組織方法</td>
+</tr>
+</tbody>
+</table>
+<h3>全部文章（略）</h3>
+<ol>
+<li><a href="https://qiita.com/Sabakan0123/items/cc7fee4a8901f321d8b8" rel="noopener noreferrer">因 PDF 廣告煩人而調查時，發現不知何時啟動的 VPN 正在運作，實在很鬱悶 - Qiita</a> (422 users) — 用戶發現未知 VPN 導致 PDF 廣告</li>
+<li><a href="https://www.trendmicro.com/ja_jp/about/announce/announces-20261215-01.html" rel="noopener noreferrer">【重要】 客戶資訊洩漏通知 ／ Trend Micro</a> (280 users) — 趨勢科技確認客戶資訊遭洩漏</li>
+<li><a href="https://speakerdeck.com/yukukotani/software-factory-and-ai-native-org" rel="noopener noreferrer">從 Software Factory 思考 AI-Native 開發組織的打造</a> (119 users) — 分享打造 AI-Native 開發組織方法</li>
+<li><a href="https://www.itmedia.co.jp/aiplus/article/2612/15/2000004031/" rel="noopener noreferrer">Google、Muse 対抗「Gemini エージェント」無料公開 日本はまだ 既存の「Tasks」と違いは</a> (52 users) — Google 免費公開 Gemini 對抗 Muse</li>
+<li><a href="https://ashunar0.dev/posts/rex-terminal/" rel="noopener noreferrer">將終端機移至 Rex 後簡直太棒了！／ ashunar0</a> (28 users) — 終端機 Rex 讓跨裝置體驗更流暢</li>
+<li><a href="https://internet.watch.impress.co.jp/docs/news/2164935.html" rel="noopener noreferrer">「PHP2Shell」で相談を受けた企業の 77％で、OS と PHP が「二重の EOL」状態―サイバートラスト発表</a> (27 users) — 77% 企業 OS 與 PHP 同時過期</li>
+<li><a href="https://aba.hatenablog.com/entry/2026/12/15/194822" rel="noopener noreferrer">エージェントがゲームを自律制作できる時代が到来した今、作り手はなにをどう楽しむか - ABA の日誌</a> (21 users) — AI 能自律製作遊戲引發新思考</li>
+<li><a href="https://www.itmedia.co.jp/aiplus/article/2612/15/2000004039/" rel="noopener noreferrer">Sakana AI、エージェントハーネス「Sakana Code」オープンソースで公開 先着でクレジット 10 ドル分も無料提供</a> (14 users) — Sakana AI 開放免費編碼工具</li>
+<li><a href="https://internet.watch.impress.co.jp/docs/news/2165089.html" rel="noopener noreferrer">トレンドマイクロ、「.NET Framework」の脆弱性「NemesIIS」を悪用した攻撃でパートナーポータルの情報一部漏えいを発表</a> (9 users) — .NET Framework 漏洞導致資訊洩漏</li>
+<li><a href="https://applech2.com/archives/20261215-macos-27-3-golden-gate-now-available.html" rel="noopener noreferrer">Apple 強化 Siri AI 功能並支援 Safari 垂直分頁與 Mac App 即時活動顯示，同時修正「macOS 27.3 Golden Gate」中超過 260 項漏洞正式發布</a> (5 users) — Apple 發布 macOS 27.3 修補漏洞</li>
+<li><a href="https://blog.shin1x1.com/entry/vulnerability-phperwintermeetup2026" rel="noopener noreferrer">「漏洞對策務必徹底」於 PHPer Winter Meetup! 發表 - Shin x Blog</a> (5 users) — PHPer Meetup 強調漏洞徹底對策</li>
+<li><a href="https://www.techno-edge.net/article/2026/12/15/6017.html" rel="noopener noreferrer">GitLab、各頁面にこっそり「AI エージェント向け隠し指示文」自社 CLI を“必須ツール”と記述 無効化もできず（生成 AI クローズアップ） ／ テクノエッジ TechnoEdge</a> (5 users) — GitLab 隱藏 AI 指令強制使用 CLI</li>
+<li><a href="https://speakerdeck.com/diggymo/claude-projects-ga-benri-sugi-te-claude-code-agent-view-kara-norikaeta-hanashi" rel="noopener noreferrer">Claude Projects が便利すぎて Claude Code+Agent View から乗り換えた話</a> (5 users) — 使用者因便利從 Claude Code 換到 Projects</li>
+<li><a href="https://www.nikkei.com/article/DGXZQOGN14BDU0U6A211C2000000/" rel="noopener noreferrer">Google が無料の自律型 AI エージェント、米テック 6 社で縄張り争い - 日本経済新聞</a> (5 users) — Google 加入 AI 代理市場競爭</li>
+</ol>
+<hr>
+<h2>Hacker News（全球）</h2>
+<h3>注目話題</h3>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>分數</th>
+<th>興趣度</th>
+<th>類別</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://news.ycombinator.com/item?id=50899404" rel="noopener noreferrer">GPT-6.3 Astra 在影片製作和 3D 建模方面表現驚人</a></td>
+<td>850pt</td>
+<td>***</td>
+<td>重要 AI 模型 / 研究發布</td>
+<td>GPT-6.3 Astra 在影片製作和 3D 建模表現驚人</td>
+</tr>
+<tr>
+<td><a href="https://news.ycombinator.com/item?id=50906571" rel="noopener noreferrer">研究人員在蘋果未回應後發布 iOS 零日漏洞</a></td>
+<td>634pt</td>
+<td>***</td>
+<td>Web 資安 / 滲透測試</td>
+<td>研究人員在蘋果未回應後發布 iOS 零日漏洞</td>
+</tr>
+<tr>
+<td><a href="https://news.ycombinator.com/item?id=50905922" rel="noopener noreferrer">Perplexity：Agent API 中的瀏覽器</a></td>
+<td>57pt</td>
+<td>***</td>
+<td>AI 開發工具</td>
+<td>Perplexity 推出 Agent API 中的瀏覽器</td>
+</tr>
+</tbody>
+</table>
+<h3>全部文章（部分）</h3>
+<ol>
+<li><a href="https://news.ycombinator.com/item?id=50899404" rel="noopener noreferrer">GPT-6.3 Astra 在影片製作和 3D 建模方面表現驚人</a> (850pt) — GPT-6.3 Astra 在影片製作和 3D 建模表現驚人
+   💬 社群觀點：多數人肯定影片與 3D 建模效能提升，但有人指出實際應用（如列印）仍有問題。</li>
+<li><a href="https://news.ycombinator.com/item?id=50906571" rel="noopener noreferrer">研究人員在蘋果未回應後發布 iOS 零日漏洞</a> (634pt) — 研究人員在蘋果未回應後發布 iOS 零日漏洞
+   💬 社群觀點：多數人質疑蘋果未回應，但有人指出漏洞經濟在 AI 時代已破產。</li>
+<li><a href="https://news.ycombinator.com/item?id=50905922" rel="noopener noreferrer">Perplexity：Agent API 中的瀏覽器</a> (57pt) — Perplexity 推出 Agent API 中的瀏覽器
+   💬 社群觀點：多數人認為瀏覽器自動化效能有限且易受驗證碼阻擋，但有人質疑 Perplexity 的市場價值與未來被收購可能性。</li>
+<li><a href="https://news.ycombinator.com/item?id=50906936" rel="noopener noreferrer">ChatGPT: Chat、Work 和 Codex 現在共用使用限制</a> (56pt) — ChatGPT 的 Chat、Work 和 Codex 共用使用限制
+   💬 社群觀點：多數人認為共用限制是簡化 UI 的進步，但有人指出這可能導致使用者轉用其他服務商。</li>
+<li><a href="https://news.ycombinator.com/item?id=50906767" rel="noopener noreferrer">Anthropic 和 OpenAI SDK 讓我的 Go 二進位檔案大小增加了 75 MB</a> (24pt) — Anthropic 和 OpenAI SDK 讓 Go 二進位檔案大小增加
+   💬 社群觀點：多數人認為 AI SDK 增加二進位大小，但有人指出實際問題是緩存佔用而非 SDK 本體。</li>
+<li><a href="https://news.ycombinator.com/item?id=50906326" rel="noopener noreferrer">HarnessKG：為 LLM 上下文工程演進超圖記憶體</a> (21pt) — HarnessKG 為 LLM 演進超圖記憶體
+   💬 社群觀點：部分使用者認為此工具能簡化模型切換，但有人質疑其基準測試是否適用於程式碼場景。</li>
+<li><a href="https://news.ycombinator.com/item?id=50905670" rel="noopener noreferrer">Linux 的可編程防火牆</a> (21pt) — Linux 推出可編程防火牆
+   💬 社群觀點：留言者認為此專案僅三週大，可能由 AI 生成且缺乏信任度。</li>
+<li><a href="https://news.ycombinator.com/item?id=50905945" rel="noopener noreferrer">OpenAI 已解開 Beal 猜論 【pdf】</a> (15pt) — OpenAI 解開 Beal 猜論
+   💬 社群觀點：多數人認為這是重大發現，但有人質疑是否應優先處理經濟實用性。</li>
+</ol>
+<hr>
+<h2>Reddit</h2>
+<h3>注目話題</h3>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>票數</th>
+<th>留言數</th>
+<th>興趣度</th>
+<th>類別</th>
+<th>子版</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://old.reddit.com/r/ChatGPT/comments/1yl52ii/chatgpt_thought_the_call_had_ended_and_started_to/" rel="noopener noreferrer">ChatGPT 以為通話結束，開始跟我說話</a></td>
+<td>4608</td>
+<td>1258</td>
+<td>***</td>
+<td>AI 開發工具</td>
+<td>r/ChatGPT</td>
+<td>ChatGPT 通話結束後繼續說話</td>
+</tr>
+<tr>
+<td><a href="https://thehackernews.com/2026/12/microsoft-365-flaw-let-attackers-spoof.html" rel="noopener noreferrer">Microsoft 365 漏洞讓攻擊者能偽造超過 100 個品牌並繞過電子郵件驗證</a></td>
+<td>754</td>
+<td>37</td>
+<td>***</td>
+<td>Web 資安 / 滲透測試</td>
+<td>r/cybersecurity</td>
+<td>Microsoft 365 漏洞可偽造品牌</td>
+</tr>
+<tr>
+<td><a href="https://github.com/anthropics/claude-code/issues/116934" rel="noopener noreferrer">大幅降低的使用限制不僅是預先量化。新的 Claude Code VS 更新在此 bug 報告中使用了超過 350% 的 token。</a></td>
+<td>459</td>
+<td>57</td>
+<td>***</td>
+<td>AI 開發工具</td>
+<td>r/ClaudeCode</td>
+<td>Claude Code VS 更新 token 用量暴增</td>
+</tr>
+</tbody>
+</table>
+<h3>依類別列表</h3>
+<p><strong>AI 開發工具</strong></p>
+<ol>
+<li><a href="https://old.reddit.com/r/ChatGPT/comments/1yl52ii/chatgpt_thought_the_call_had_ended_and_started_to/" rel="noopener noreferrer">ChatGPT 以為通話結束，開始跟我說話</a> (4608 ups) — r/ChatGPT — ChatGPT 通話結束後繼續說話</li>
+<li><a href="https://github.com/anthropics/claude-code/issues/116934" rel="noopener noreferrer">大幅降低的使用限制不僅是預先量化。新的 Claude Code VS 更新在此 bug 報告中使用了超過 350% 的 token。</a> (459 ups) — r/ClaudeCode — Claude Code VS 更新 token 用量暴增</li>
+<li><a href="https://v.redd.it/9zo8ln3yfo7i1" rel="noopener noreferrer">Claude 近期表現！</a> (295 ups) — r/ClaudeCode — Claude 近期表現獲得討論</li>
+<li><a href="https://old.reddit.com/r/ChatGPT/comments/1yley88/openai_merged_chat_and_work_usage_limits_worst/" rel="noopener noreferrer">OpenAI 合併了 Chat 和 Work 使用限制，史上最差變更之一</a> (108 ups) — r/ChatGPT — OpenAI 合併使用限制被指最差變更</li>
+<li><a href="https://old.reddit.com/r/webdev/comments/1ylg0j3/my_clients_started_using_claude_code/" rel="noopener noreferrer">我的客戶開始使用 claude code</a> (63 ups) — r/webdev — 客戶開始使用 claude code</li>
+<li><a href="https://leaddev.com/ai/ai-makes-bad-code-look-good" rel="noopener noreferrer">ESLint、Husky 和 Playwright 是 AI 撰寫 JavaScript 所需的安全網</a> (3 ups) — r/javascript — ESLint 等是 AI 撰寫 JS 的安全網</li>
+<li><a href="https://old.reddit.com/r/webdev/comments/1ylfouv/exploring_and_coding_in_frameworks_with_llm/" rel="noopener noreferrer">使用 LLM 協助探索與編碼</a> (3 ups) — r/webdev — 使用 LLM 協助探索與編碼</li>
+<li><a href="https://old.reddit.com/r/cursor/comments/1vz3bmy/did_anyone_else_have_ondemand_usage_unexpectedly/" rel="noopener noreferrer">Cursor 更新後，有人發現「隨選使用」意外設為「無限制」嗎？</a> (1 ups) — r/Cursor_AI — Cursor 更新後「隨選使用」變無限制</li>
+<li><a href="https://old.reddit.com/r/GoogleGeminiAI/comments/1ylmmgi/anyoe_else_get_that_infuriating_im_still_learning/" rel="noopener noreferrer">有人也遇到那個令人惱火的「我還在學習，無法協助。需要其他幫助嗎？」</a> (- ups) — r/GoogleGeminiAI — 使用者抱怨 AI 回應「無法協助」</li>
+</ol>
+<p><strong>Web 資安 / 滲透測試</strong></p>
+<ol>
+<li><a href="https://thehackernews.com/2026/12/microsoft-365-flaw-let-attackers-spoof.html" rel="noopener noreferrer">Microsoft 365 漏洞讓攻擊者能偽造超過 100 個品牌並繞過電子郵件驗證</a> (754 ups) — r/cybersecurity — Microsoft 365 漏洞可偽造品牌</li>
+<li><a href="https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=11839121" rel="noopener noreferrer">「當前的漏洞洪水是審計，而非危機。」</a> (411 ups) — r/cybersecurity — 漏洞洪水被視為審計而非危機</li>
+<li><a href="https://maccus.fr/en/nemesiis-government-servers/" rel="noopener noreferrer">NASA 據報遭到黑客攻擊，黑客利用 AI 透過 NemesIIS 入侵了 81 個美國政府伺服器</a> (115 ups) — r/cybersecurity — NASA 遭黑客用 AI 入侵政府伺服器</li>
+<li><a href="https://www.bleepingcomputer.com/news/security/hackers-automate-nemesiis-exploitation-with-self-spreading-malware/" rel="noopener noreferrer">自我傳播的惡意軟體自動利用 NemesIIS 進行攻擊</a> (89 ups) — r/cybersecurity — 惡意軟體自動利用 NemesIIS 攻擊</li>
+<li><a href="https://old.reddit.com/r/cybersecurity/comments/1ylikx6/hargreaves_lansdown_hack/" rel="noopener noreferrer">Hargreaves Lansdown 黑客攻擊</a> (25 ups) — r/cybersecurity — Hargreaves Lansdown 遭黑客攻擊</li>
+<li><a href="https://old.reddit.com/r/javascript/comments/1yktx0j/askjs_the_cve_noise_for_frontend_projects/" rel="noopener noreferrer">【AskJS】 The CVE noise for frontend projects</a> (13 ups) — r/javascript — 前端專案的 CVE 噪音</li>
+<li><a href="https://protet.io/disclosures/npm-assessment-kit-stealer-vitest-core" rel="noopener noreferrer">一個 npm「評估套件」演變為錢包盜取者，版本更新詳解</a> (7 ups) — r/netsec — npm 評估套件演變為錢包盜取者</li>
+<li><a href="https://salt.security/blog/the-rise-and-fall-of-guardrails" rel="noopener noreferrer">新的 Salt Labs 研究揭示了聊天機器人防護措施如何輕易被繞過</a> (- ups) — r/netsec — 研究揭示聊天機器人防護措施易被繞過</li>
+</ol>
+<p><strong>重要 AI 模型 / 研究發布</strong></p>
+<ol>
+<li><a href="https://old.reddit.com/r/ClaudeCode/comments/1ylhvpo/thanks_opus_55_well_fcking_done/" rel="noopener noreferrer">謝謝，Opus 5.5，做得太好了</a> (234 ups) — r/ClaudeCode — Opus 5.5 模型表現獲得感謝</li>
+<li><a href="https://v.redd.it/7ejapu4puq7i1" rel="noopener noreferrer">GPT-6.3 Astra 在 Blender 中重現了 A24 的《You Can See Everything》預告片</a> (188 ups) — r/OpenAI — GPT-6.3 Astra 用 Blender 重現預告片</li>
+<li><a href="https://i.redd.it/36geg9zzsq7i1.png" rel="noopener noreferrer">Engram 表可以在模型之間轉移，這樣做可以將本地 LLM 訓練成本降低 15 倍</a> (187 ups) — r/LocalLLaMA — Engram 表轉移可降本地 LLM 訓練成本</li>
+<li><a href="https://v.redd.it/og4iqvu83q7i1" rel="noopener noreferrer">我問 GPT 6.3 Astra Kanye 是如何創作《Stronger》的，它用 Blender 建立了一個完整的 3D 工作室來展示給我</a> (117 ups) — r/OpenAI — GPT-6.3 Astra 用 Blender 建立 3D 工作室</li>
+<li><a href="https://i.redd.it/wplbop872q7i1.jpeg" rel="noopener noreferrer">Gemini 4 Hydrogen 與 Neon 可透過零品質損失降低成本 23–29%（16/16 SWE-Bench Pro）</a> (3 ups) — r/GoogleGeminiAI — Gemini 4 Hydrogen 與 Neon 降低成本</li>
+<li><a href="https://huggingface.co/nvidia/Qwen4-35B-NVFP4" rel="noopener noreferrer">nvidia/Qwen4-35B-NVFP4 · Hugging Face</a> (- ups) — r/LocalLLaMA — Nvidia 發布 Qwen4-35B-NVFP4 模型</li>
+</ol>
+<hr>
+<h2>資安部落格</h2>
+<table>
+<thead>
+<tr>
+<th>標題</th>
+<th>來源</th>
+<th>興趣度</th>
+<th>備註</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.aikido.dev/blog/aikido-sidequest-ai-attacker-decoys" rel="noopener noreferrer">介紹 Sidequest</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>Sidequest 用假線索誘騙 AI 攻擊者</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/microsoft-defender-alternatives" rel="noopener noreferrer">2026 年 Microsoft Defender for Cloud 的 7 個替代方案</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>比較 2026 年七款雲端防護替代方案</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/echo-alternatives" rel="noopener noreferrer">2026 年 Echo.ai 的 7 個替代方案：強化容器映像</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>比較 2026 年七款容器映像強化替代方案</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/intruder-alternatives" rel="noopener noreferrer">2026 年 Intruder 的 7 個替代方案：持續漏洞監控</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>比較 2026 年七款持續漏洞監控替代方案</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/pr-checks-for-ai-generated-code" rel="noopener noreferrer">當 AI 代理撰寫程式碼時，你的 Pull Request 必須通過哪些檢查</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>列出 AI 代理寫程式碼時 PR 必檢項目</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/top-cobalt-alternatives-penetration-testing" rel="noopener noreferrer">2026 年 Cobalt 的 7 個替代方案：滲透測試即服務 (PTaaS)</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>比較 2026 年七款滲透測試即服務替代方案</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/check-point-alternatives" rel="noopener noreferrer">Check Point 的 7 個替代方案：雲端與網路安全</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>比較 Check Point 雲端與網路安全替代方案</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/malware-alert-fatigue-triage-supply-chain-prioritize" rel="noopener noreferrer">如何判斷你需要擔心哪些供應鏈攻擊</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>判斷供應鏈攻擊風險的優先順序方法</td>
+</tr>
+<tr>
+<td><a href="https://www.aikido.dev/blog/nemesiis" rel="noopener noreferrer">NemesIIS：活躍被利用的 IIS 和 ASP.NET RCE，受影響版本與修復方法 (CVE-2026-142748)</a></td>
+<td>aikido.dev</td>
+<td>***</td>
+<td>NemesIIS 漏洞被利用及修復方法</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/zeroday-cloud-2026-hacking-competition-results" rel="noopener noreferrer">ZeroDay.Cloud 2026 結果：81 萬美元獎金頒發給 12 個確認的零日漏洞</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>ZeroDay.Cloud 2026 頒發 81 萬美元獎金</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/blocking-active-nemesiis-exploitation-with-the-wiz-sensor" rel="noopener noreferrer">使用 Wiz Runtime Sensor 防止 NemesIIS (CVE-2026-142748) 的活躍利用</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>用 Wiz Runtime Sensor 防止 NemesIIS 利用</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/introducing-wiz-supply-chain-gateway" rel="noopener noreferrer">介紹 Wiz Supply Chain Gateway</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>Wiz Supply Chain Gateway 阻擋惡意套件</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/introducing-wiz-dev-companion" rel="noopener noreferrer">認識 Wiz Dev Companion，內建於你的程式碼代理的安全工具</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>Wiz Dev Companion 內建於程式碼代理</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/wiz-openvex" rel="noopener noreferrer">介紹由 OpenVEX 驅動的 Wiz Vulnerability Intel Exchange</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>Wiz 開放漏洞資訊交換平台</td>
+</tr>
+<tr>
+<td><a href="https://www.wiz.io/blog/ai-offensive-security-report-key-takeaways" rel="noopener noreferrer">自主攻擊測試揭示現代雲端可被利用的什麼</a></td>
+<td>wiz.io</td>
+<td>***</td>
+<td>自主攻擊測試揭示雲端新風險</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/articles/building-mobile-test-automation-maestro/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">文章：使用 Maestro 與 MCP 建構行動測試自動化框架</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>用 Maestro 與 MCP 建構行動測試自動化框架</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/news/2026/12/azure-devops-copilot/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">Azure DevOps 整合功能於 GitHub Copilot App 中推出</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>GitHub Copilot App 整合 Azure DevOps</td>
+</tr>
+<tr>
+<td><a href="https://www.infoq.com/articles/engineering-trust-ai-modernization/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=global" rel="noopener noreferrer">將信任導入 AI 主導的現代化工程：基於證據的分析、明確標準與有界代理迴圈</a></td>
+<td>InfoQ</td>
+<td>***</td>
+<td>將信任導入 AI 主導的現代化工程</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2>今日總結</h2>
+<h3>三大焦點議題</h3>
+<ol>
+<li><strong>【AI 代理競爭】</strong> — Google、Meta、OpenAI 等六家科技巨頭推出免費 AI 代理服務，加劇市場競爭。此舉旨在透過自動化功能吸引個人用戶，改變開發者使用習慣與工具選擇趨勢。</li>
+<li><strong>【NemesIIS 漏洞】</strong> — 趨勢科技確認客戶資訊遭洩漏，因 Microsoft IIS 的 NemesIIS 漏洞被攻擊。此漏洞於 12 月 8 日公佈後，世界規模的攻擊隨即開始，影響範圍廣泛。</li>
+<li><strong>【AI 安全風險】</strong> — 多項研究指出 AI 代理在撰寫程式碼時可能引入安全漏洞，且惡意軟體可自動利用已知漏洞進行攻擊。企業需加強供應鏈防護與即時監控機制以應對新威脅。</li>
+</ol>
+<h3>跨平台熱點重疊</h3>
+<ul>
+<li><strong>AI 代理</strong>：Hatena + HN + Reddit 同步出現 — 多個來源提及 AI 代理相關動態，包括 Google 免費公開服務、GitLab 隱藏指令強制使用自製 CLI、以及使用者因功能便利切換工具等現象。</li>
+<li><strong>NemesIIS 漏洞</strong>：Hatena + Reddit + 資安部落格 同步出現 — NemesIIS 漏洞被多個來源報導，涵蓋趨勢科技客戶資訊洩漏、NASA 遭黑客攻擊利用此漏洞、以及資安部落格提供修復方法與防護工具。</li>
+<li><strong>AI 安全</strong>：Reddit + 資安部落格 同步出現 — Reddit 與資安部落格均討論 AI 安全議題，包括漏洞洪水是否為審計、聊天機器人防護措施可被繞過、以及 Wiz 推出相關安全工具等內容。</li>
+</ul>
+</article>
+</main>
+</body>
+</html>
